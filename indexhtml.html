@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cotizador de Precios – Ramiro</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #232323;
+    --border: #2e2e2e;
+    --accent: #f5c200;
+    --accent2: #e05c00;
+    --text: #f0ece4;
+    --muted: #888;
+    --green: #3ecf6e;
+    --radius: 12px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0 0 80px;
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #1a1a1a 0%, #111 100%);
+    border-bottom: 3px solid var(--accent);
+    padding: 28px 24px 20px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 30px rgba(0,0,0,0.6);
+  }
+  header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2rem, 6vw, 3.6rem);
+    letter-spacing: 4px;
+    color: var(--accent);
+    line-height: 1;
+  }
+  header p {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 4px;
+    letter-spacing: 1px;
+  }
+
+  /* MAIN LAYOUT */
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 28px 16px 0;
+  }
+
+  /* CATEGORY TABS */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  .tab-btn {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+    padding: 8px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    transition: all .2s;
+  }
+  .tab-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .tab-btn.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; }
+
+  /* SECTIONS */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* PRODUCT CARD */
+  .card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+    overflow: hidden;
+    transition: border-color .2s;
+  }
+  .card:hover { border-color: #444; }
+  .card-header {
+    background: var(--surface2);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.15rem;
+    letter-spacing: 1.5px;
+    color: var(--text);
+    flex: 1;
+  }
+  .card-tag {
+    font-size: 0.7rem;
+    background: var(--accent2);
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .card-body { padding: 18px; }
+
+  /* FORM ELEMENTS */
+  label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  select, input[type="number"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.92rem;
+    margin-bottom: 14px;
+    appearance: none;
+    outline: none;
+    transition: border-color .2s;
+  }
+  select:focus, input[type="number"]:focus { border-color: var(--accent); }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  /* RESULT BOX */
+  .result-box {
+    background: linear-gradient(135deg, #1e1e00, #1a1a0a);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-top: 4px;
+    display: none;
+  }
+  .result-box.show { display: block; }
+  .result-label {
+    font-size: 0.75rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .result-amount {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    color: var(--accent);
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+  .result-detail {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 5px;
+  }
+
+  /* SIMPLE PRICE TABLE */
+  .price-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  .price-table th {
+    text-align: left;
+    padding: 8px 10px;
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-weight: 600;
+  }
+  .price-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .price-table tr:last-child td { border-bottom: none; }
+  .price-table tr:hover td { background: var(--surface2); }
+
+  /* CALC BTN */
+  .calc-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 11px 24px;
+    border-radius: 8px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 4px;
+    transition: background .15s, transform .1s;
+  }
+  .calc-btn:hover { background: #ffd500; transform: translateY(-1px); }
+  .calc-btn:active { transform: translateY(0); }
+
+  /* NOTE BOX */
+  .note {
+    background: rgba(224,92,0,.1);
+    border-left: 3px solid var(--accent2);
+    border-radius: 0 6px 6px 0;
+    padding: 10px 14px;
+    font-size: 0.78rem;
+    color: #ccc;
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 3px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 520px) {
+    .form-row { grid-template-columns: 1fr; }
+    header h1 { font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Cotizador de Precios</h1>
+  <p>Actualizado · 25 / 04 / 2026</p>
+</header>
+
+<div class="container">
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('impresion')">🖨 Impresión Offset</button>
+    <button class="tab-btn" onclick="showTab('varios')">📦 Varios</button>
+    <button class="tab-btn" onclick="showTab('gran_formato')">🖼 Gran Formato</button>
+    <button class="tab-btn" onclick="showTab('vinilo_corte')">✂ Vinilo / DTF</button>
+    <button class="tab-btn" onclick="showTab('cama_plana')">🔲 Cama Plana</button>
+    <button class="tab-btn" onclick="showTab('talonarios')">📋 Talonarios</button>
+    <button class="tab-btn" onclick="showTab('sellos')">🔵 Sellos</button>
+  </div>
+
+  <!-- ===== IMPRESIÓN OFFSET ===== -->
+  <div id="tab-impresion" class="section active">
+    <div class="section-title">Impresión Offset</div>
+
+    <!-- A4 -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Hoja A4</span></div>
+      <div class="card-body">
+        <div class="form-row">
+          <div>
+            <label>Tipo de papel / gramaje</label>
+            <select id="a4_tipo">
+              <option value="">-- Seleccioná --</option>
+              <optgroup label="300 GRS / OBRA 240 GRS">
+                <option value="a4_300_ilus_40">Ilustración/Obra · 4/0</option>
+                <option value="a4_300_ilus_44">Ilustración/Obra · 4/4</option>
+                <option value="a4_300_kraft_40">Kraft/Telada · 4/0</option>
+                <option value="a4_300_kraft_44">Kraft/Telada · 4/4</option>
+              </optgroup>
+              <optgroup label="150 GRS / 115 GRS / OBRA 120 GRS">
+                <option value="a4_150_ilus_40">Ilustración/Obra · 4/0</option>
+                <option value="a4_150_ilus_44">Ilustración/Obra · 4/4</option>
+              </optgroup>
+              <optgroup label="OBRA 70 GRS">
+                <option value="a4_70_obra_40">Obra · 4/0</option>
+                <option value="a4_70_obra_44">Obra · 4/4</option>
+              </optgroup>
+              <optgroup label="Adhesivo">
+                <option value="a4_adhesivo">Adhesivo</option>
+              </optgroup>
+            </select>
+          </div>
+          <div>
+            <label>Cantidad</label>
+            <input type="number" id="a4_cant" min="1" placeholder="Ej: 100">
+          </div>
+        </div>
+        <button class="calc-btn" onclick="calcA4()">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_a4">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_a4_monto"></div>
+          <div class="result-detail" id="res_a4_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- A3 -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Hoja A3</span></div>
+      <div class="card-body">
+        <div class="form-row">
+          <div>
+            <label>Tipo de papel / gramaje</label>
+            <select id="a3_tipo">
+              <option value="">-- Seleccioná --</option>
+              <optgroup label="300 GRS / 240 GRS">
+                <option value="a3_300_40">Ilustración/Obra · 4/0</option>
+                <option value="a3_300_44">Ilustración/Obra · 4/4</option>
+              </optgroup>
+              <optgroup label="150 GRS / 115 GRS / OBRA 120 GRS">
+                <option value="a3_150_40">Ilustración/Obra · 4/0</option>
+                <option value="a3_150_44">Ilustración/Obra · 4/4</option>
+              </optgroup>
+              <optgroup label="OBRA 70 GRS">
+                <option value="a3_70_40">Obra · 4/0</option>
+                <option value="a3_70_44">Obra · 4/4</option>
+              </optgroup>
+            </select>
+          </div>
+          <div>
+            <label>Cantidad</label>
+            <input type="number" id="a3_cant" min="1" placeholder="Ej: 50">
+          </div>
+        </div>
+        <button class="calc-btn" onclick="calcA3()">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_a3">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_a3_monto"></div>
+          <div class="result-detail" id="res_a3_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SA3 -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Hoja SA3 (Super A3)</span></div>
+      <div class="card-body">
+        <div class="form-row">
+          <div>
+            <label>Tipo de papel / impresión</label>
+            <select id="sa3_tipo">
+              <option value="">-- Seleccioná --</option>
+              <optgroup label="300 GRS / 240 GRS – Ilustración/Obra">
+                <option value="sa3_300_ilus_40">Ilustración/Obra · 4/0</option>
+                <option value="sa3_300_ilus_44">Ilustración/Obra · 4/4</option>
+              </optgroup>
+              <optgroup label="300 GRS / 240 GRS – Opalina">
+                <option value="sa3_300_opal_40">Opalina · 4/0</option>
+                <option value="sa3_300_opal_44">Opalina · 4/4</option>
+              </optgroup>
+              <optgroup label="150 GRS / 115 GRS / OBRA 120 GRS">
+                <option value="sa3_150_40">Ilustración/Obra · 4/0</option>
+                <option value="sa3_150_44">Ilustración/Obra · 4/4</option>
+              </optgroup>
+              <optgroup label="Adhesivo">
+                <option value="sa3_adhesivo">Adhesivo</option>
+              </optgroup>
+            </select>
+          </div>
+          <div>
+            <label>Cantidad</label>
+            <input type="number" id="sa3_cant" min="1" placeholder="Ej: 100">
+          </div>
+        </div>
+        <button class="calc-btn" onclick="calcSA3()">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_sa3">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_sa3_monto"></div>
+          <div class="result-detail" id="res_sa3_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TARJETAS PERSONALES -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Tarjetas Personales · 300 GRS Ilustración</span><span class="card-tag">PACK</span></div>
+      <div class="card-body">
+        <div class="form-row">
+          <div>
+            <label>Impresión</label>
+            <select id="tp_tipo">
+              <option value="tp_40">4/0 (solo frente)</option>
+              <option value="tp_44">4/4 (frente y dorso)</option>
+            </select>
+          </div>
+          <div>
+            <label>Cantidad de unidades</label>
+            <select id="tp_cant">
+              <option value="100">100 unidades</option>
+              <option value="200">200 unidades</option>
+              <option value="300">300 unidades</option>
+              <option value="400">400 unidades</option>
+              <option value="500">500 unidades</option>
+              <option value="1000">1000 unidades</option>
+            </select>
+          </div>
+        </div>
+        <button class="calc-btn" onclick="calcTP()">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_tp">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_tp_monto"></div>
+          <div class="result-detail" id="res_tp_detalle"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VARIOS ===== -->
+  <div id="tab-varios" class="section">
+    <div class="section-title">Varios</div>
+
+    <!-- Easy Cover -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Easy Cover</span></div>
+      <div class="card-body">
+        <label>Formato</label>
+        <select id="ec_tipo">
+          <option value="25000">A4 Vertical</option>
+          <option value="25000">A4 Horizontal</option>
+          <option value="45000">A3 Horizontal</option>
+          <option value="20000">20 x 20 CM</option>
+        </select>
+        <label>Cantidad</label>
+        <input type="number" id="ec_cant" min="1" placeholder="Ej: 5">
+        <button class="calc-btn" onclick="calcEC()">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_ec">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_ec_monto"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Anillado Plástico -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Anillado Plástico con Tapas A4</span></div>
+      <div class="card-body">
+        <label>Grosor / Cantidad de hojas</label>
+        <select id="ap_precio">
+          <option value="2000">7 y 9 MM – hasta 50 hojas</option>
+          <option value="2300">12 y 14 MM – hasta 85 hojas</option>
+          <option value="2600">17 y 20 MM – hasta 120 hojas</option>
+          <option value="3000">23 y 25 MM – hasta 160 hojas</option>
+          <option value="3500">29 y 33 MM – hasta 250 hojas</option>
+          <option value="4000">40 y 45 MM – hasta 400 hojas</option>
+          <option value="4500">50 MM – hasta 450 hojas</option>
+        </select>
+        <label>Cantidad de anillados</label>
+        <input type="number" id="ap_cant" min="1" placeholder="Ej: 3">
+        <button class="calc-btn" onclick="calcSimple('ap_precio','ap_cant','res_ap','res_ap_monto','res_ap_detalle','anillado plástico')">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_ap">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_ap_monto"></div>
+          <div class="result-detail" id="res_ap_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Anillado Alambre -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Anillado de Alambre con Tapas A4</span></div>
+      <div class="card-body">
+        <label>Grosor / Cantidad de hojas</label>
+        <select id="aa_precio">
+          <option value="3000">9,5 mm – 60 hojas</option>
+          <option value="3300">11 mm / 100 hojas</option>
+          <option value="3600">16 mm – 140 hojas</option>
+          <option value="3900">19 mm – 160 hojas</option>
+          <option value="4200">22 mm – 190 hojas</option>
+          <option value="4500">25 mm – 220 hojas</option>
+          <option value="7000">28 mm – 250 hojas</option>
+          <option value="8500">32 mm – 280 hojas</option>
+        </select>
+        <label>Cantidad de anillados</label>
+        <input type="number" id="aa_cant" min="1" placeholder="Ej: 3">
+        <button class="calc-btn" onclick="calcSimple('aa_precio','aa_cant','res_aa','res_aa_monto','res_aa_detalle','anillado alambre')">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_aa">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_aa_monto"></div>
+          <div class="result-detail" id="res_aa_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Laminados -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Laminados</span></div>
+      <div class="card-body">
+        <label>Tipo</label>
+        <select id="lam_precio">
+          <option value="900">A4 Brillante</option>
+          <option value="950">A4 Mate</option>
+          <option value="1800">A3 Brillante</option>
+          <option value="1850">A3 Mate</option>
+          <option value="1900">SA3 Brillante</option>
+          <option value="1950">SA3 Mate</option>
+        </select>
+        <label>Cantidad</label>
+        <input type="number" id="lam_cant" min="1" placeholder="Ej: 10">
+        <button class="calc-btn" onclick="calcSimple('lam_precio','lam_cant','res_lam','res_lam_monto','res_lam_detalle','laminado')">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_lam">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_lam_monto"></div>
+          <div class="result-detail" id="res_lam_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pines -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Pines (Venta mín. 10 unidades)</span></div>
+      <div class="card-body">
+        <label>Tipo de pin</label>
+        <select id="pin_precio">
+          <option value="1200">Pin Chico</option>
+          <option value="1500">Pin Grande</option>
+          <option value="1600">Pin Llavero</option>
+        </select>
+        <label>Cantidad (mín. 10)</label>
+        <input type="number" id="pin_cant" min="10" placeholder="Ej: 20">
+        <div class="note">⚠ Por cada unidad adicional se suma $950 al precio base.</div>
+        <button class="calc-btn" onclick="calcPines()">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_pin">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_pin_monto"></div>
+          <div class="result-detail" id="res_pin_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Varillas para almanaque -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Varillas para Almanaque / Banner</span></div>
+      <div class="card-body">
+        <label>Medida</label>
+        <select id="var_precio">
+          <option value="5600">1 M</option>
+          <option value="3350">0,5 M</option>
+          <option value="1900">0,3 M</option>
+        </select>
+        <label>Cantidad</label>
+        <input type="number" id="var_cant" min="1" placeholder="Ej: 4">
+        <button class="calc-btn" onclick="calcSimple('var_precio','var_cant','res_var','res_var_monto','res_var_detalle','varilla')">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_var">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_var_monto"></div>
+          <div class="result-detail" id="res_var_detalle"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== GRAN FORMATO ===== -->
+  <div id="tab-gran_formato" class="section">
+    <div class="section-title">Gran Formato · Precio por M²</div>
+    <div class="note">Los precios son por metro cuadrado (M²). Ingresá la cantidad de M² que necesitás.</div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Seleccioná el material</span></div>
+      <div class="card-body">
+        <label>Material</label>
+        <select id="gf_tipo">
+          <option value="13000">Lona Front Brillante – Impresión High</option>
+          <option value="15000">Lona Front Mate – Impresión High</option>
+          <option value="16700">Lonas Back Light – Impresión High</option>
+          <option value="14500">Vinilo Adhesivo Brillante – Impresión High</option>
+          <option value="15000">Vinilo Mate – Impresión High</option>
+          <option value="15200">Vinilo de Pared – Impresión High</option>
+          <option value="28800">Vinilo Esmerilado – Impresión High</option>
+          <option value="21900">Vinilo Microperforado – Impresión High</option>
+          <option value="14500">Vinilo Transparente – Impresión High</option>
+          <option value="11000">Papel Mural – Impresión High</option>
+          <option value="8000">Papel Mural Mate 75 GRS – Impresión High</option>
+          <option value="28300">Blackout Bifaz Mate – Impresión High</option>
+          <option value="36700">Vinilo Adhesivo Holográfico (1,19) – Impresión x M²</option>
+          <option value="36700">Vinilo Adhesivo Fluo (1,19) – Impresión x M²</option>
+        </select>
+        <label>Cantidad en M²</label>
+        <input type="number" id="gf_m2" min="0.01" step="0.01" placeholder="Ej: 2.5">
+        <button class="calc-btn" onclick="calcSimple('gf_tipo','gf_m2','res_gf','res_gf_monto','res_gf_detalle','M²')">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_gf">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_gf_monto"></div>
+          <div class="result-detail" id="res_gf_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Banner Estándar 1,90 x 0,90</span></div>
+      <div class="card-body">
+        <label>Tipo</label>
+        <select id="ban_tipo">
+          <option value="23500">Banner Estándar 1,90x0,90</option>
+          <option value="36300">Estructura 1,90x0,90 – Impresión High</option>
+        </select>
+        <label>Cantidad</label>
+        <input type="number" id="ban_cant" min="1" placeholder="Ej: 2">
+        <button class="calc-btn" onclick="calcSimple('ban_tipo','ban_cant','res_ban','res_ban_monto','res_ban_detalle','banner')">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_ban">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_ban_monto"></div>
+          <div class="result-detail" id="res_ban_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Plancha Magnética IMP Plotter · 0,60 x 1 MT</span></div>
+      <div class="card-body">
+        <label>Cantidad</label>
+        <input type="number" id="pmag_cant" min="1" placeholder="Ej: 1">
+        <button class="calc-btn" onclick="calcFijo('pmag_cant',26800,'res_pmag','res_pmag_monto','res_pmag_detalle','plancha magnética')">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_pmag">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_pmag_monto"></div>
+          <div class="result-detail" id="res_pmag_detalle"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VINILO / DTF ===== -->
+  <div id="tab-vinilo_corte" class="section">
+    <div class="section-title">Vinilo de Corte / DTF</div>
+    <div class="note">⚠ Precio por Metro Lineal (ML). Mínimo de venta 20 CM. Menos de 1 M lineal se cobra 20% adicional.</div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Vinilo de Corte</span></div>
+      <div class="card-body">
+        <label>Tipo de vinilo</label>
+        <select id="vc_precio">
+          <option value="25200">Vinilo de corte color (0,60 ancho)</option>
+          <option value="28100">Vinilo de corte color + TRANSFER</option>
+          <option value="14700">Vinilo de corte blanco</option>
+          <option value="16000">Vinilo de corte blanco + TRANSFER</option>
+          <option value="22900">Vinilo de corte plateado/dorado (0,60 ancho)</option>
+          <option value="25600">Vinilo de corte plateado/dorado + TRANSFER</option>
+          <option value="24700">Vinilo de corte espejado (0,60 ancho)</option>
+          <option value="27300">Vinilo de corte espejado + TRANSFER</option>
+          <option value="18000">Vinilo de corte esmerilado s/imp</option>
+          <option value="19700">Vinilo de corte esmerilado s/imp + TRANSFER</option>
+          <option value="25200">Vinilo holográfico p/corte (1,15)</option>
+          <option value="27700">Vinilo holográfico p/corte (1,15) + TRANSFER</option>
+          <option value="25200">Vinilo fluorescente p/corte (1,15)</option>
+          <option value="27700">Vinilo fluorescente p/corte (1,15) + TRANSFER</option>
+          <option value="16400">Vinilo de impresión y corte</option>
+          <option value="17800">Vinilo de impresión y corte + TRANSFER</option>
+          <option value="29100">Vinilo holográfico imp y corte (1,15)</option>
+          <option value="31800">Vinilo holográfico imp y corte (1,15) + TRANSFER</option>
+          <option value="29100">Vinilo fluorescente imp y corte (1,15)</option>
+          <option value="31800">Vinilo fluorescente imp y corte (1,15) + TRANSFER</option>
+          <option value="18100">Vinilo de impresión y corte DE PARED</option>
+          <option value="19400">Vinilo de impresión y corte DE PARED + TRANSFER</option>
+        </select>
+        <label>Metros lineales (ML)</label>
+        <input type="number" id="vc_ml" min="0.2" step="0.1" placeholder="Ej: 1.5">
+        <button class="calc-btn" onclick="calcML('vc_precio','vc_ml','res_vc','res_vc_monto','res_vc_detalle')">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_vc">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_vc_monto"></div>
+          <div class="result-detail" id="res_vc_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Termotransferible</span></div>
+      <div class="card-body">
+        <label>Tipo</label>
+        <select id="tt_precio">
+          <option value="48100">Termotransferible dorado/plateado/fluo (ML)</option>
+          <option value="34200">Termotransferible colores varios (ML)</option>
+        </select>
+        <label>Metros lineales (ML)</label>
+        <input type="number" id="tt_ml" min="0.2" step="0.1" placeholder="Ej: 2">
+        <button class="calc-btn" onclick="calcML('tt_precio','tt_ml','res_tt','res_tt_monto','res_tt_detalle')">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_tt">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_tt_monto"></div>
+          <div class="result-detail" id="res_tt_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">DTF UV</span></div>
+      <div class="card-body">
+        <div class="note">Precio DTF por ML según cantidad: 0,20 a 1 MT → $19.100 | 1 a 3 MT → $17.500 | 3 a 5 MT → $14.500 | +5 MT (efectivo) → $13.400</div>
+        <label>Metros lineales (ML)</label>
+        <input type="number" id="dtf_ml" min="0.2" step="0.1" placeholder="Ej: 2">
+        <button class="calc-btn" onclick="calcDTF()">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_dtf">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_dtf_monto"></div>
+          <div class="result-detail" id="res_dtf_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Imán -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Imán + Papel Adhesivo / Imán Vehicular</span></div>
+      <div class="card-body">
+        <label>Tipo</label>
+        <select id="iman_tipo">
+          <option value="iman_m2">Imán + Papel Adhesivo (M²) – $53.400</option>
+          <option value="iman_a4">Imán + Papel Adhesivo (A4) – $4.000</option>
+          <option value="iman_veh">Imán Vehicular + Vinilo Adhesivo Brillante (ML) – $63.300</option>
+        </select>
+        <label>Cantidad</label>
+        <input type="number" id="iman_cant" min="0.01" step="0.01" placeholder="Ej: 2">
+        <button class="calc-btn" onclick="calcIman()">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_iman">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_iman_monto"></div>
+          <div class="result-detail" id="res_iman_detalle"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CAMA PLANA ===== -->
+  <div id="tab-cama_plana" class="section">
+    <div class="section-title">Cama Plana</div>
+    <div class="note">Área tope de cama plana: 0,58 x 0,90. Mínimo lineal 20 CM. Se cobra por debajo del ML 20% adicional.</div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Solo Impresión / Materiales – Precio por ML</span></div>
+      <div class="card-body">
+        <label>Material</label>
+        <select id="cp_precio">
+          <option value="15000">Solo Impresión</option>
+          <option value="24250">Alto Impacto 0,5 MM</option>
+          <option value="28100">Alto Impacto 1 MM</option>
+          <option value="28500">Alto Impacto 1 MM Traslucido</option>
+          <option value="36500">Alto Impacto 1,5 MM</option>
+          <option value="47100">Alto Impacto 2 MM</option>
+          <option value="27700">PVC Espumado 3 MM</option>
+          <option value="22800">Plástico Corrugado 2,5 MM</option>
+          <option value="22500">Vinilo Blanco</option>
+          <option value="22800">Vinilo Transparente</option>
+          <option value="25300">Vinilo Holográfico</option>
+          <option value="24000">Vinilo Esmerilado</option>
+        </select>
+        <label>Metros lineales (ML)</label>
+        <input type="number" id="cp_ml" min="0.2" step="0.1" placeholder="Ej: 1">
+        <button class="calc-btn" onclick="calcML('cp_precio','cp_ml','res_cp','res_cp_monto','res_cp_detalle')">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_cp">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_cp_monto"></div>
+          <div class="result-detail" id="res_cp_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Alto Impacto + Vinilo (Simple Faz) – por M²</span></div>
+      <div class="card-body">
+        <label>Grosor</label>
+        <select id="ai_precio">
+          <option value="33900">0,5 MM – M²</option>
+          <option value="51800">1 MM – M²</option>
+          <option value="69100">1,5 MM – M²</option>
+          <option value="86700">2 MM – M²</option>
+          <option value="2500">0,5 MM – A4</option>
+          <option value="3800">1 MM – A4</option>
+          <option value="5000">1,5 MM – A4</option>
+          <option value="6300">2 MM – A4</option>
+        </select>
+        <label>Cantidad</label>
+        <input type="number" id="ai_cant" min="0.01" step="0.01" placeholder="Ej: 1.5">
+        <button class="calc-btn" onclick="calcSimple('ai_precio','ai_cant','res_ai','res_ai_monto','res_ai_detalle','unidad')">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_ai">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_ai_monto"></div>
+          <div class="result-detail" id="res_ai_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Pulseras</span></div>
+      <div class="card-body">
+        <label>Cantidad</label>
+        <select id="pul_tipo">
+          <option value="5400">x 10 unidades</option>
+          <option value="10500">x 20 unidades</option>
+          <option value="15200">x 30 unidades</option>
+          <option value="19600">x 40 unidades</option>
+          <option value="23600">x 50 unidades</option>
+          <option value="27200">x 60 unidades</option>
+          <option value="30500">x 70 unidades</option>
+          <option value="33500">x 80 unidades</option>
+          <option value="36100">x 90 unidades</option>
+          <option value="38400">x 100 unidades</option>
+          <option value="40300">x 110 unidades</option>
+          <option value="41800">x 120 unidades</option>
+        </select>
+        <label>Cantidad de packs</label>
+        <input type="number" id="pul_packs" min="1" placeholder="Ej: 1" value="1">
+        <button class="calc-btn" onclick="calcSimple('pul_tipo','pul_packs','res_pul','res_pul_monto','res_pul_detalle','pack')">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_pul">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_pul_monto"></div>
+          <div class="result-detail" id="res_pul_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CDs / Llaveros / Credenciales -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">CDs / Llaveros / Credenciales / Señaladores</span></div>
+      <div class="card-body">
+        <div class="note">⚠ Impresión doble faz: 20% adicional. Impresión con barniz: 20% adicional.</div>
+        <label>Producto</label>
+        <select id="cd_tipo">
+          <optgroup label="CDs">
+            <option value="cd_16cd">16 CD (unidad de venta) – desde $2.000/u</option>
+            <option value="cd_16cdsin">16 CD Sin CD – desde $1.500/u</option>
+            <option value="cd_4c">Mínimo 4 C/CD – desde $2.200/u</option>
+          </optgroup>
+          <optgroup label="Llaveros">
+            <option value="ll_chico35">Llavero 5 CM DIAM esp 3,5mm</option>
+            <option value="ll_chico5">Llavero 5 CM DIAM esp 5mm</option>
+            <option value="ll_rect35">Llavero rect esp 3,5mm</option>
+            <option value="ll_rect5">Llavero rect esp 5mm</option>
+          </optgroup>
+          <optgroup label="Medallas">
+            <option value="med_35">Medalla 5 CM DIAM esp 3,5mm</option>
+            <option value="med_5">Medalla 5 CM DIAM esp 5mm</option>
+          </optgroup>
+          <optgroup label="Identificadores">
+            <option value="id_s35">Identificador Simple 3,5mm</option>
+            <option value="id_s5">Identificador Simple 5mm</option>
+            <option value="id_l35">Identificador c/Logo 3,5mm</option>
+            <option value="id_l5">Identificador c/Logo 5mm</option>
+          </optgroup>
+          <optgroup label="Credenciales / Señaladores">
+            <option value="cred">Credencial</option>
+            <option value="cred_br">Credencial c/Broche</option>
+            <option value="sen_g">Señalador Grande</option>
+            <option value="sen_c">Señalador Chico</option>
+            <option value="soporte_qr">Soporte QR</option>
+          </optgroup>
+        </select>
+        <label>Cantidad</label>
+        <input type="number" id="cd_cant" min="1" placeholder="Ej: 30">
+        <button class="calc-btn" onclick="calcCD()">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_cd">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_cd_monto"></div>
+          <div class="result-detail" id="res_cd_detalle"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TALONARIOS ===== -->
+  <div id="tab-talonarios" class="section">
+    <div class="section-title">Talonarios</div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Talonarios A4 (22x34) – Impresión B&N</span><span class="card-tag">POR TALONARIO</span></div>
+      <div class="card-body">
+        <div class="note">Impresión color: 20% adicional.</div>
+        <label>Cantidad de talonarios</label>
+        <input type="number" id="tal_cant" min="1" placeholder="Ej: 5">
+        <label>Impresión</label>
+        <select id="tal_tipo">
+          <option value="tal_10">1/0 (solo frente)</option>
+          <option value="tal_11">1/1 (frente y dorso)</option>
+        </select>
+        <button class="calc-btn" onclick="calcTalonario()">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_tal">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_tal_monto"></div>
+          <div class="result-detail" id="res_tal_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Talonarios 1/2 A4 o 1/2 22x34 · Hoja Duplicado</span><span class="card-tag">POR TALONARIO</span></div>
+      <div class="card-body">
+        <label>Cantidad de talonarios</label>
+        <input type="number" id="tal2_cant" min="1" placeholder="Ej: 3">
+        <button class="calc-btn" onclick="calcTalonario2()">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_tal2">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_tal2_monto"></div>
+          <div class="result-detail" id="res_tal2_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Recetarios</span><span class="card-tag">POR TALONARIO</span></div>
+      <div class="card-body">
+        <div class="form-row">
+          <div>
+            <label>Tipo de recetario</label>
+            <select id="rec_tipo">
+              <option value="rec_n14">Negro 1/4 A4</option>
+              <option value="rec_n13">Negro 1/3 A4</option>
+              <option value="rec_c14">Color 1/4 A4 (Rotativa)</option>
+              <option value="rec_c13l">Color 1/3 A4 (Laser)</option>
+              <option value="rec_c14l">Color 1/4 A4 (Laser)</option>
+            </select>
+          </div>
+          <div>
+            <label>Cantidad de talonarios</label>
+            <input type="number" id="rec_cant" min="1" placeholder="Ej: 5">
+          </div>
+        </div>
+        <button class="calc-btn" onclick="calcRecetario()">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_rec">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_rec_monto"></div>
+          <div class="result-detail" id="res_rec_detalle"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SELLOS ===== -->
+  <div id="tab-sellos" class="section">
+    <div class="section-title">Sellos</div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Sellos Automáticos (Trodat)</span></div>
+      <div class="card-body">
+        <label>Modelo</label>
+        <select id="sel_auto">
+          <option value="19000">TRODAT 4910</option>
+          <option value="15700">TRODAT 3911</option>
+          <option value="19000">TRODAT 4911 Clásico</option>
+          <option value="25000">TRODAT 4911 c/Tapa</option>
+          <option value="25000">POCKET 9511 / Todat 9411</option>
+          <option value="25200">TRODTA 3912</option>
+          <option value="35200">TRODAT 3913</option>
+          <option value="64500">TRAXX DE 6 X 4 CM</option>
+          <option value="61000">REDONDO 3642 42mm</option>
+          <option value="40100">REDONDO 4612 12mm</option>
+          <option value="55100">Heri Travel 2630 (LAPICERA)</option>
+          <option value="80000">Printy 4822 Multitexto</option>
+          <option value="25800">TRODAT Numerador 6 bandas 4mm</option>
+          <option value="30000">TRODAT Numerador 6 bandas 5mm</option>
+          <option value="17100">TRODAT 1020 Fechador 5mm</option>
+          <option value="13800">TRODAT 1020 Fechador 4mm</option>
+        </select>
+        <label>Cantidad</label>
+        <input type="number" id="sel_auto_cant" min="1" value="1">
+        <button class="calc-btn" onclick="calcSimple('sel_auto','sel_auto_cant','res_sel_auto','res_sel_auto_monto','res_sel_auto_detalle','sello')">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_sel_auto">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_sel_auto_monto"></div>
+          <div class="result-detail" id="res_sel_auto_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Sellos de Madera</span></div>
+      <div class="card-body">
+        <label>Modelo</label>
+        <select id="sel_mad">
+          <option value="11000">Sello 5 x 1,5 CM</option>
+          <option value="14500">Sello 7 x 2 CM</option>
+          <option value="16900">Sello 4,5 x 4,5 CM – Goma Redonda 4,5 CM</option>
+          <option value="14000">Sello 4,5 x 4,5 CM – Goma Redonda 4 CM</option>
+          <option value="20000">Sello 4,5 x 4,5 CM – Goma 4,5 x 4,5</option>
+          <option value="15000">Sello 4,5 x 4,5 CM – Goma Ovalada 4,5 x 3,5 CM</option>
+          <option value="17000">Sello 6 x 4 CM – Goma Ovalada 5,5 x 3,5</option>
+          <option value="23200">Sello 6 x 4 CM – Goma 6 x 4</option>
+          <option value="31200">Sello 8 x 4,5 CM</option>
+          <option value="12000">Sello FOLIADOR 3 CM</option>
+          <option value="11000">Sello FOLIADOR 2 CM</option>
+        </select>
+        <label>Cantidad</label>
+        <input type="number" id="sel_mad_cant" min="1" value="1">
+        <button class="calc-btn" onclick="calcSimple('sel_mad','sel_mad_cant','res_sel_mad','res_sel_mad_monto','res_sel_mad_detalle','sello')">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_sel_mad">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_sel_mad_monto"></div>
+          <div class="result-detail" id="res_sel_mad_detalle"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Cambios de Goma / Repuestos / Almohadillas / Tintas</span></div>
+      <div class="card-body">
+        <label>Producto</label>
+        <select id="sel_rep">
+          <optgroup label="Cambios de Goma">
+            <option value="9100">Goma Normal</option>
+            <option value="14000">Goma Redonda 4,5 CM DIAM.</option>
+            <option value="14000">Goma Ovalada 5,5 x 3,5</option>
+            <option value="13000">Goma Ovalada 4,5 x 3,5</option>
+          </optgroup>
+          <optgroup label="Repuestos">
+            <option value="7600">TRODAT 3911 C/TINTA</option>
+            <option value="11300">TRODAT 4911 S/TINTA</option>
+            <option value="5200">TRODAT 9411 C/TINTA</option>
+          </optgroup>
+          <optgroup label="Almohadillas">
+            <option value="29100">Almohadilla Colop 16 x 9 CM</option>
+            <option value="11400">Almohadilla Trodat 9062 7x11 CM (NO RECARGABLE)</option>
+            <option value="13800">Almohadilla Trodat 9052 7x11 s/tinta</option>
+            <option value="13800">Almohadilla Trodat 9052 7x11 c/tinta</option>
+            <option value="12400">Almohadilla Trodat 9051 5x9 c/tinta</option>
+          </optgroup>
+          <optgroup label="Tintas">
+            <option value="25800">Tinta NORIS 117 UV Ultravioleta / Color 25ml</option>
+            <option value="21700">Tinta Trodat 7750 TEXTIL 25ml</option>
+            <option value="46000">Tinta Trodat TEXTIL 50ml</option>
+          </optgroup>
+        </select>
+        <label>Cantidad</label>
+        <input type="number" id="sel_rep_cant" min="1" value="1">
+        <button class="calc-btn" onclick="calcSimple('sel_rep','sel_rep_cant','res_sel_rep','res_sel_rep_monto','res_sel_rep_detalle','unidad')">CALCULAR TOTAL</button>
+        <div class="result-box" id="res_sel_rep">
+          <div class="result-label">Total a pagar</div>
+          <div class="result-amount" id="res_sel_rep_monto"></div>
+          <div class="result-detail" id="res_sel_rep_detalle"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+/* ── HELPERS ── */
+const fmt = n => '$\u200B' + n.toLocaleString('es-AR', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+function showResult(boxId, montoId, detalleId, total, detalle){
+  const b = document.getElementById(boxId);
+  b.classList.add('show');
+  document.getElementById(montoId).textContent = fmt(total);
+  if(detalleId) document.getElementById(detalleId).textContent = detalle || '';
+}
+
+function showTab(tab){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+/* ── SIMPLE MULTIPLY ── */
+function calcSimple(selId, inputId, boxId, montoId, detalleId, unit){
+  const precio = parseFloat(document.getElementById(selId).value);
+  const cant   = parseFloat(document.getElementById(inputId).value);
+  if(!cant || cant <= 0){ alert('Ingresá una cantidad válida'); return; }
+  showResult(boxId, montoId, detalleId, precio*cant,
+    `${cant} ${unit} × ${fmt(precio)} c/u`);
+}
+function calcFijo(inputId, precio, boxId, montoId, detalleId, unit){
+  const cant = parseFloat(document.getElementById(inputId).value);
+  if(!cant || cant<=0){alert('Ingresá una cantidad válida');return;}
+  showResult(boxId,montoId,detalleId,precio*cant,`${cant} ${unit} × ${fmt(precio)} c/u`);
+}
+
+/* ── ML (con recargo <1m) ── */
+function calcML(selId, inputId, boxId, montoId, detalleId){
+  const precio = parseFloat(document.getElementById(selId).value);
+  const ml     = parseFloat(document.getElementById(inputId).value);
+  if(!ml || ml<=0){alert('Ingresá los metros lineales');return;}
+  const factor = ml < 1 ? 1.2 : 1;
+  const total  = precio * ml * factor;
+  const extra  = ml < 1 ? ' (20% recargo por menos de 1 M)' : '';
+  showResult(boxId,montoId,detalleId,total,`${ml} ML × ${fmt(precio)}/ML${extra}`);
+}
+
+/* ── DTF ── */
+function calcDTF(){
+  const ml = parseFloat(document.getElementById('dtf_ml').value);
+  if(!ml||ml<=0){alert('Ingresá los metros lineales');return;}
+  let pu;
+  if(ml<1) pu=19100;
+  else if(ml<=3) pu=17500;
+  else if(ml<=5) pu=14500;
+  else pu=13400;
+  showResult('res_dtf','res_dtf_monto','res_dtf_detalle',pu*ml,
+    `${ml} ML × ${fmt(pu)}/ML`);
+}
+
+/* ── A4 ── */
+const A4 = {
+  a4_300_ilus_40:{1:1300,'2-10':1200,'11-50':1100,'50-100':990,'100-300':910,'301-500':880,'+500':850},
+  a4_300_ilus_44:{1:1900,'2-10':1800,'11-50':1600,'50-100':1450,'100-300':1320,'301-500':1290,'+500':1200.80},
+  a4_300_kraft_40:{1:2000,'2-10':1900,'11-50':1750,'50-100':1650,'100-300':1510,'301-500':1450,'+500':1388.20},
+  a4_300_kraft_44:{1:2400,'2-10':2300,'11-50':2200,'50-100':2100,'100-300':1950,'301-500':1900,'+500':1880.79},
+  a4_150_ilus_40:{1:1200,'2-10':1100,'11-50':1000,'50-100':950,'100-300':880,'301-500':850,'+500':820},
+  a4_150_ilus_44:{1:1800,'2-10':1700,'11-50':1450,'50-100':1380,'100-300':1250,'301-500':1210,'+500':1180},
+  a4_70_obra_40:{1:1100,'2-10':1000,'11-50':950,'50-100':890,'100-300':860,'301-500':810,'+500':795},
+  a4_70_obra_44:{1:1600,'2-10':1500,'11-50':1400,'50-100':1360,'100-300':1210,'301-500':1180,'+500':1130},
+  a4_adhesivo:{1:1400,'2-10':1300,'11-50':1200,'50-100':1100,'100-300':990,'301-500':950,'+500':920},
+};
+function getBand(cant, table){
+  if(cant===1) return table[1];
+  if(cant<=10) return table['2-10'];
+  if(cant<=50) return table['11-50'];
+  if(cant<=100) return table['50-100'];
+  if(cant<=300) return table['100-300'];
+  if(cant<=500) return table['301-500'];
+  return table['+500'];
+}
+function calcA4(){
+  const tipo=document.getElementById('a4_tipo').value;
+  const cant=parseInt(document.getElementById('a4_cant').value);
+  if(!tipo){alert('Seleccioná un tipo de papel');return;}
+  if(!cant||cant<1){alert('Ingresá una cantidad válida');return;}
+  const pu=getBand(cant,A4[tipo]);
+  showResult('res_a4','res_a4_monto','res_a4_detalle',pu*cant,
+    `${cant} unidades × ${fmt(pu)} c/u`);
+}
+
+/* ── A3 ── */
+const A3 = {
+  a3_300_40:{1:2400,'2-10':2300,'11-50':2200,'51-100':2000,'101-300':1906,'301-500':1820,'+500':1740},
+  a3_300_44:{1:3300,'2-10':3100,'11-50':2900,'51-100':2763.97,'101-300':2632.35,'301-500':2507,'+500':2387.62},
+  a3_150_40:{1:2200,'2-10':2000,'11-50':1900,'51-100':1819.42,'101-300':1732.78,'301-500':1650.27,'+500':1571.68},
+  a3_150_44:{1:3100,'2-10':2900,'11-50':2800,'51-100':2694.54,'101-300':2566.23,'301-500':2444.03,'+500':2327.64},
+  a3_70_40:{1:2100,'2-10':1900,'11-50':1875,'51-100':1765.68,'101-300':1681.60,'301-500':1601.52,'+500':1525.26},
+  a3_70_44:{1:2900,'2-10':2800,'11-50':2700,'51-100':2646.36,'101-300':2520.34,'301-500':2400.33,'+500':2286.03},
+};
+function getBandA3(cant, table){
+  if(cant===1) return table[1];
+  if(cant<=10) return table['2-10'];
+  if(cant<=50) return table['11-50'];
+  if(cant<=100) return table['51-100'];
+  if(cant<=300) return table['101-300'];
+  if(cant<=500) return table['301-500'];
+  return table['+500'];
+}
+function calcA3(){
+  const tipo=document.getElementById('a3_tipo').value;
+  const cant=parseInt(document.getElementById('a3_cant').value);
+  if(!tipo){alert('Seleccioná un tipo de papel');return;}
+  if(!cant||cant<1){alert('Ingresá una cantidad válida');return;}
+  const pu=getBandA3(cant,A3[tipo]);
+  showResult('res_a3','res_a3_monto','res_a3_detalle',pu*cant,
+    `${cant} unidades × ${fmt(pu)} c/u`);
+}
+
+/* ── SA3 ── */
+const SA3 = {
+  sa3_300_ilus_40:{1:2500,'2-10':2400,'11-50':2250,'51-100':2150,'101-300':2010,'301-500':1950,'+500':1870},
+  sa3_300_ilus_44:{1:3400,'2-10':3300,'11-50':3200,'51-100':3100,'101-300':2980,'301-500':2750,'+500':2620},
+  sa3_300_opal_40:{1:3600,'2-10':3500,'11-50':3400,'51-100':3200,'101-300':3050,'301-500':2910,'+500':2780},
+  sa3_300_opal_44:{1:4600,'2-10':4500,'11-50':4400,'51-100':4300,'101-300':4200,'301-500':4100,'+500':3900},
+  sa3_150_40:{1:2400,'2-10':2300,'11-50':2150,'51-100':2100,'101-300':1980,'301-500':1890,'+500':1790},
+  sa3_150_44:{1:3200,'2-10':3100,'11-50':3000,'51-100':2850,'101-300':2790,'301-500':2650,'+500':2520},
+  sa3_adhesivo:{1:2600,'2-10':2500,'11-50':2400,'51-100':2200,'101-300':2090,'301-500':2000,'+500':1920},
+};
+function calcSA3(){
+  const tipo=document.getElementById('sa3_tipo').value;
+  const cant=parseInt(document.getElementById('sa3_cant').value);
+  if(!tipo){alert('Seleccioná un tipo de papel');return;}
+  if(!cant||cant<1){alert('Ingresá una cantidad válida');return;}
+  const pu=getBandA3(cant,SA3[tipo]);
+  showResult('res_sa3','res_sa3_monto','res_sa3_detalle',pu*cant,
+    `${cant} unidades × ${fmt(pu)} c/u`);
+}
+
+/* ── TARJETAS PERSONALES ── */
+const TP_40={100:15200,200:24500,300:34400,400:44900,500:50600,1000:77300};
+const TP_44={100:21200,200:34000,300:47600,400:64200,500:72200,1000:110200};
+function calcTP(){
+  const tipo=document.getElementById('tp_tipo').value;
+  const cant=parseInt(document.getElementById('tp_cant').value);
+  const tab=tipo==='tp_40'?TP_40:TP_44;
+  const total=tab[cant];
+  showResult('res_tp','res_tp_monto','res_tp_detalle',total,
+    `${cant} unidades – precio de escala`);
+}
+
+/* ── EASY COVER ── */
+const EC_PRECIOS={
+  'A4 Vertical':25000,'A4 Horizontal':25000,'A3 Horizontal':45000,'20 x 20 CM':20000
+};
+function calcEC(){
+  const sel=document.getElementById('ec_tipo');
+  const precio=parseFloat(sel.value);
+  const cant=parseFloat(document.getElementById('ec_cant').value);
+  if(!cant||cant<1){alert('Ingresá una cantidad');return;}
+  showResult('res_ec','res_ec_monto',null,precio*cant,`${cant} × ${fmt(precio)}`);
+}
+
+/* ── PINES ── */
+function calcPines(){
+  const precio=parseInt(document.getElementById('pin_precio').value);
+  const cant=parseInt(document.getElementById('pin_cant').value);
+  if(!cant||cant<10){alert('El mínimo es 10 unidades');return;}
+  const extra=(cant-1)*950;
+  const total=precio+extra;
+  showResult('res_pin','res_pin_monto','res_pin_detalle',total,
+    `Base ${fmt(precio)} + ${cant-1} adicionales × $950`);
+}
+
+/* ── IMÁN ── */
+function calcIman(){
+  const tipo=document.getElementById('iman_tipo').value;
+  const cant=parseFloat(document.getElementById('iman_cant').value);
+  if(!cant||cant<=0){alert('Ingresá una cantidad');return;}
+  const precios={iman_m2:53400,iman_a4:4000,iman_veh:63300};
+  const pu=precios[tipo];
+  showResult('res_iman','res_iman_monto','res_iman_detalle',pu*cant,
+    `${cant} × ${fmt(pu)}`);
+}
+
+/* ── TALONARIO HOJAS (por hoja) ── */
+const TAL10={1:170,'2-10':170,'11-50':150,'51-100':130,'101-300':110,'300+':90};
+const TAL11={1:240,'2-10':240,'11-50':220,'51-100':200,'101-300':180,'300+':160};
+function getHoja(cant, table){
+  if(cant<=10) return table['2-10'];
+  if(cant<=50) return table['11-50'];
+  if(cant<=100) return table['51-100'];
+  if(cant<=300) return table['101-300'];
+  return table['300+'];
+}
+
+/* ── TALONARIO PRECIO x TALONARIO ── */
+const TAL_BN={1:11000,'2-3':10500,'4-5':10000,'6-7':9500,'8-9':9000,'10':8500};
+const TAL_DUP={1:12000,'2-3':11500,'4-5':11000,'6-7':10500,'8-9':10000,'10':9500};
+function getTalBand(cant,table){
+  if(cant===1) return table[1];
+  if(cant<=3) return table['2-3'];
+  if(cant<=5) return table['4-5'];
+  if(cant<=7) return table['6-7'];
+  if(cant<=9) return table['8-9'];
+  return table['10'];
+}
+function calcTalonario(){
+  const cant=parseInt(document.getElementById('tal_cant').value);
+  const tipo=document.getElementById('tal_tipo').value;
+  if(!cant||cant<1){alert('Ingresá una cantidad');return;}
+  const pu=getTalBand(cant,TAL_BN);
+  showResult('res_tal','res_tal_monto','res_tal_detalle',pu*cant,
+    `${cant} talonario(s) × ${fmt(pu)} c/u${tipo==='tal_11'?' + 20% color si aplica':''}`);
+}
+function calcTalonario2(){
+  const cant=parseInt(document.getElementById('tal2_cant').value);
+  if(!cant||cant<1){alert('Ingresá una cantidad');return;}
+  const pu=getTalBand(cant,TAL_DUP);
+  showResult('res_tal2','res_tal2_monto','res_tal2_detalle',pu*cant,
+    `${cant} talonario(s) × ${fmt(pu)} c/u`);
+}
+
+/* ── RECETARIOS ── */
+const REC={
+  rec_n14:{1:5050,'2-3':4940,'4-5':4840,'6-7':4740,'8-9':4670,'10':4600},
+  rec_n13:{1:5550,'2-3':5440,'4-5':5340,'6-7':5240,'8-9':5170,'10':5100},
+  rec_c14:{1:7350,'2-3':7240,'4-5':7140,'6-7':7040,'8-9':6970,'10':6900},
+  rec_c13l:{1:8000,'2-3':7940,'4-5':7840,'6-7':7740,'8-9':7670,'10':7600},
+  rec_c14l:{1:6000,'2-3':5940,'4-5':5840,'6-7':5740,'8-9':5670,'10':5600},
+};
+function calcRecetario(){
+  const tipo=document.getElementById('rec_tipo').value;
+  const cant=parseInt(document.getElementById('rec_cant').value);
+  if(!cant||cant<1){alert('Ingresá una cantidad');return;}
+  const pu=getTalBand(cant,REC[tipo]);
+  showResult('res_rec','res_rec_monto','res_rec_detalle',pu*cant,
+    `${cant} talonario(s) × ${fmt(pu)} c/u`);
+}
+
+/* ── CDs / LLAVEROS / CREDENCIALES ── */
+const CD_BANDS = {
+  ll_chico35:[{max:9,pu:3200},{max:27,pu:3100},{max:90,pu:3000},{max:180,pu:2900}],
+  ll_chico5: [{max:9,pu:3400},{max:27,pu:3300},{max:90,pu:3200},{max:180,pu:3100}],
+  ll_rect35: [{max:10,pu:3200},{max:30,pu:3100},{max:100,pu:3000},{max:200,pu:2900}],
+  ll_rect5:  [{max:10,pu:3400},{max:30,pu:3300},{max:100,pu:3200},{max:200,pu:3100}],
+  med_35:    [{max:9,pu:2650},{max:27,pu:2550},{max:90,pu:2450},{max:180,pu:2350}],
+  med_5:     [{max:9,pu:2900},{max:27,pu:2800},{max:90,pu:2700},{max:180,pu:2600}],
+  id_s35:    [{max:10,pu:3000},{max:30,pu:2900},{max:100,pu:2800},{max:200,pu:2700}],
+  id_s5:     [{max:10,pu:3200},{max:30,pu:3100},{max:100,pu:3000},{max:200,pu:2900}],
+  id_l35:    [{max:10,pu:3100},{max:30,pu:3000},{max:100,pu:2900},{max:200,pu:2800}],
+  id_l5:     [{max:10,pu:3400},{max:30,pu:3300},{max:100,pu:3200},{max:200,pu:3100}],
+  soporte_qr:[{max:1,pu:2100},{max:5,pu:2000},{max:10,pu:1900},{max:20,pu:1800}],
+  cred:      [{max:6,pu:3400},{max:18,pu:3300},{max:60,pu:3200},{max:120,pu:3100}],
+  cred_br:   [{max:6,pu:4100},{max:18,pu:4000},{max:60,pu:3900},{max:120,pu:3800}],
+  sen_g:     [{max:3,pu:2900},{max:9,pu:2800},{max:30,pu:2700},{max:60,pu:2600}],
+  sen_c:     [{max:6,pu:2700},{max:18,pu:2600},{max:60,pu:2500},{max:120,pu:2400}],
+};
+function getCDBand(tipo,cant){
+  const bands=CD_BANDS[tipo];
+  if(!bands) return null;
+  for(const b of bands){ if(cant<=b.max) return b.pu; }
+  return bands[bands.length-1].pu;
+}
+function calcCD(){
+  const tipo=document.getElementById('cd_tipo').value;
+  const cant=parseInt(document.getElementById('cd_cant').value);
+  if(!cant||cant<1){alert('Ingresá una cantidad');return;}
+  if(tipo.startsWith('cd_')){
+    const msg=tipo==='cd_16cd'?'Precio por escala · mín 16 CD. Consultar.':tipo==='cd_16cdsin'?'CD sin disco · mín 16. Consultar.':'Mín 4 C/CD. Consultar.';
+    alert(msg); return;
+  }
+  const pu=getCDBand(tipo,cant);
+  if(!pu){alert('Consultá por esa cantidad');return;}
+  showResult('res_cd','res_cd_monto','res_cd_detalle',pu*cant,
+    `${cant} unidades × ${fmt(pu)} c/u`);
+}
+</script>
+</body>
+</html>
